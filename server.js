@@ -78,6 +78,12 @@ async function initDb() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `)
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS stats (
+      name TEXT PRIMARY KEY,
+      value BIGINT NOT NULL DEFAULT 0
+    )
+  `)
   // migrate: any keys claimed under the old scheme move out of the pool
   await pool.query(`
     INSERT INTO claimed_keys (code, claimed_by, claimed_at)
@@ -111,6 +117,33 @@ const dbRequired = (res) => {
   }
   return true
 }
+
+/* ---------------- DISCORD WEBHOOK + STATS ---------------- */
+
+async function bumpStat(name) {
+  await pool.query(
+    `INSERT INTO stats (name, value) VALUES ($1, 1)
+     ON CONFLICT (name) DO UPDATE SET value = stats.value + 1`,
+    [name]
+  )
+  const { rows } = await pool.query('SELECT name, value FROM stats')
+  return Object.fromEntries(rows.map((r) => [r.name, Number(r.value)]))
+}
+
+// fire-and-forget so webhook latency never slows down API responses
+function sendWebhook(embed) {
+  const url = process.env.DISCORD_WEBHOOK_URL
+  if (!url) return
+  fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ embeds: [embed] }),
+  }).catch((err) => console.warn('webhook failed:', err.message))
+}
+
+const statsFooter = (s) => ({
+  text: `✅ ${s.completions ?? 0} completed · ❌ ${s.failures ?? 0} failed`,
+})
 
 /* ---------------- KEY SYSTEM API ---------------- */
 
@@ -150,7 +183,17 @@ app.post('/api/checkpoint', async (req, res) => {
       { headers: { accept: 'application/json', 'user-agent': 'OsamaHub/1.0' } }
     )
     const data = await check.json().catch(() => ({}))
-    if (!data.valid) return res.status(403).json({ error: 'invalid token' })
+    if (!data.valid) {
+      const stats = await bumpStat('failures')
+      sendWebhook({
+        title: '❌ Checkpoint failed',
+        description: `Session \`${String(session).slice(0, 8)}\` submitted an invalid token.`,
+        color: 0xed4245,
+        footer: statsFooter(stats),
+        timestamp: new Date().toISOString(),
+      })
+      return res.status(403).json({ error: 'invalid token' })
+    }
 
     const q = await pool.query(
       `INSERT INTO progress (session_id, completed) VALUES ($1, 1)
@@ -159,6 +202,14 @@ app.post('/api/checkpoint', async (req, res) => {
        RETURNING completed`,
       [session]
     )
+    const stats = await bumpStat('completions')
+    sendWebhook({
+      title: '✅ Checkpoint completed',
+      description: `Session \`${String(session).slice(0, 8)}\` finished checkpoint **${q.rows[0].completed}/3**.`,
+      color: 0x57f287,
+      footer: statsFooter(stats),
+      timestamp: new Date().toISOString(),
+    })
     res.json({ completed: q.rows[0].completed })
   } catch (err) {
     console.error('checkpoint error:', err)
@@ -205,6 +256,13 @@ app.post('/api/claim', async (req, res) => {
     if (!claim.rows.length) return res.status(410).json({ error: 'out of keys' })
 
     await pool.query('DELETE FROM progress WHERE session_id = $1', [session])
+    const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM keys')
+    sendWebhook({
+      title: '🔑 Key claimed',
+      description: `Session \`${String(session).slice(0, 8)}\` claimed a key — **${rows[0].n}** keys left in the pool.`,
+      color: 0xff2d9b,
+      timestamp: new Date().toISOString(),
+    })
     res.json({ key: claim.rows[0].code })
   } catch (err) {
     console.error('claim error:', err)

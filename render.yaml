@@ -5,3 +5,6 @@ services:
     plan: free
     buildCommand: npm install && npm run build
     startCommand: node server.js
+    envVars:
+      - key: DISCORD_WEBHOOK_URL
+        sync: false
