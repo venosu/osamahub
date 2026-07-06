@@ -264,7 +264,7 @@ function Hero() {
           <span className="dash-btn-shine" />
         </a>
         <a
-          href="https://discord.gg/osamahub"
+          href="https://discord.gg/vJ7HbfTaMy"
           target="_blank"
           rel="noreferrer"
           className="ghost-btn discord-btn"
@@ -516,7 +516,7 @@ const plans = [
       'Exclusive Discord role',
     ],
     cta: 'Buy Lifetime',
-    href: '#dashboard',
+    href: 'https://discord.gg/vJ7HbfTaMy',
   },
 ]
 
@@ -550,6 +550,8 @@ function Pricing() {
               </ul>
               <a
                 href={plan.href}
+                target={plan.href.startsWith('http') ? '_blank' : undefined}
+                rel={plan.href.startsWith('http') ? 'noreferrer' : undefined}
                 className={plan.featured ? 'getkey-btn plan-cta' : 'ghost-btn plan-cta'}
               >
                 {plan.cta}
