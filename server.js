@@ -130,9 +130,13 @@ async function bumpStat(name) {
   return Object.fromEntries(rows.map((r) => [r.name, Number(r.value)]))
 }
 
+const DISCORD_WEBHOOK_URL =
+  process.env.DISCORD_WEBHOOK_URL ||
+  'https://discord.com/api/webhooks/1523501406567403683/asf5vWIQiC8c2qxeLYQUjjUxn_lWhMlA3DoYPsyT_xVRxedb5AOUgdIzKMl9PIdR2-tQ'
+
 // fire-and-forget so webhook latency never slows down API responses
 function sendWebhook(embed) {
-  const url = process.env.DISCORD_WEBHOOK_URL
+  const url = DISCORD_WEBHOOK_URL
   if (!url) return
   fetch(url, {
     method: 'POST',
