@@ -195,7 +195,7 @@ function DiscordIcon({ size = 20 }) {
 /* ---------------- HERO ---------------- */
 
 const LOADER_LINE =
-  'loadstring(game:HttpGet("https://raw.githubusercontent.com/osamahub/loader/main/OsamaHub.lua"))()'
+  'loadstring(game:HttpGet("https://raw.githubusercontent.com/cryjngblxxd/OsamaHub/refs/heads/main/Loader"))()'
 
 function LoaderBox({ lpKey = 'KEY_HERE' }) {
   const [copied, setCopied] = useState(false)
@@ -241,7 +241,7 @@ function LoaderBox({ lpKey = 'KEY_HERE' }) {
           <span className="tok-p">:</span>
           <span className="tok-fn">HttpGet</span>
           <span className="tok-p">(</span>
-          <span className="tok-str">"https://raw.githubusercontent.com/osamahub/loader/main/OsamaHub.lua"</span>
+          <span className="tok-str">"https://raw.githubusercontent.com/cryjngblxxd/OsamaHub/refs/heads/main/Loader"</span>
           <span className="tok-p">)</span>
           <span className="tok-p">)</span>
           <span className="tok-p">()</span>
