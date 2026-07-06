@@ -1152,6 +1152,12 @@ body {
   padding: 16px 40px;
 }
 
+.getkey-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+  transform: none;
+}
+
 /* generated key box */
 .key-result {
   margin-top: 56px;

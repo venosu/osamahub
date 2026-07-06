@@ -28,6 +28,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/workink/, ''),
       },
+      // key-system API — run `npm start` alongside `npm run dev` to use it locally
+      '/api': {
+        target: 'http://localhost:10000',
+        changeOrigin: true,
+      },
     },
   },
 })

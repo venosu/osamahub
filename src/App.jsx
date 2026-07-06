@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import {
   ShieldCheck,
   Zap,
@@ -616,11 +616,9 @@ function Developers() {
 }
 
 /* ---------------- KEY SYSTEM ----------------
-   Each checkpoint is a work.ink shortened link. Create them at
-   https://dashboard.work.ink/ with the destination URL set to:
-   http://localhost:5173/get-key?token={TOKEN}
-   and paste the short links below. Until then, placeholder links
-   simulate completion locally so the flow can be tested. */
+   Each checkpoint is a work.ink shortened link. Checkpoint completion and
+   the key pool live server-side (see server.js) — the browser only holds an
+   anonymous session id. Tokens are verified server-side, single-use. */
 
 const CHECKPOINT_LINKS = [
   'https://work.ink/21q5/502529c2-1983-410d-b90e-112672093c46',
@@ -628,21 +626,19 @@ const CHECKPOINT_LINKS = [
   'https://work.ink/21q5/502529c2-1983-410d-b90e-112672093c46',
 ]
 
-// local stand-in for the key database — a claimed key is removed from the pool
-const KEY_POOL_SEED = [
-  'OSAMA-7F3K-92LM-XQ4D',
-  'OSAMA-2N8V-D5RT-KW9A',
-  'OSAMA-M4XZ-81QP-JC6E',
-  'OSAMA-9GH2-VB7N-TR5S',
-  'OSAMA-K3WD-6YUF-PM8B',
-]
-
-const loadJSON = (key, fallback) => {
-  try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback
-  } catch {
-    return fallback
+const getSessionId = () => {
+  let id = localStorage.getItem('oh_session')
+  if (!id) {
+    id = crypto.randomUUID()
+    localStorage.setItem('oh_session', id)
   }
+  return id
+}
+
+const api = async (path, options) => {
+  const res = await fetch(path, options)
+  const data = await res.json().catch(() => ({}))
+  return { ok: res.ok, status: res.status, data }
 }
 
 function CheckpointAlert({ index, onClose }) {
@@ -665,77 +661,62 @@ function CheckpointAlert({ index, onClose }) {
 }
 
 function KeySystem() {
-  const [checkpoints, setCheckpoints] = useState(() =>
-    loadJSON('oh_checkpoints', [false, false, false])
-  )
-  const [key, setKey] = useState(() => localStorage.getItem('oh_key'))
+  const [completed, setCompleted] = useState(0)
+  const [key, setKey] = useState(null)
+  const [busy, setBusy] = useState(true)
+  const [error, setError] = useState(null)
   const [alertIdx, setAlertIdx] = useState(null)
   const [outOfKeys, setOutOfKeys] = useState(false)
   const [copied, setCopied] = useState(false)
+  const ranOnce = useRef(false)
 
-  // detect a completed checkpoint when work.ink sends the user back here
+  // on arrival: submit the work.ink token (if we just came back from a
+  // checkpoint) and load progress + any already-claimed key from the server
   useEffect(() => {
+    if (ranOnce.current) return // StrictMode double-mount guard — token is single-use
+    ranOnce.current = true
+
+    const session = getSessionId()
     const params = new URLSearchParams(window.location.search)
     const rawToken = params.get('token')
-    const simulated = params.get('simulate') === '1'
-    const fromWorkink = document.referrer.includes('work.ink')
-    // Which checkpoint did the user just finish? Two candidates: the one they
-    // clicked Start on (localStorage) and the cp param from Link Override.
-    // work.ink can replay a stale override destination (old cp) on quick
-    // re-passes, so prefer whichever candidate still needs completing.
-    const cpParam = parseInt(params.get('cp') ?? '-1', 10)
-    const stored = parseInt(localStorage.getItem('oh_pending') ?? '-1', 10)
-    const candidates = [stored, cpParam].filter((n) => n >= 0 && n <= 2)
-    const pending = candidates.find((n) => !checkpoints[n]) ?? candidates[0] ?? -1
-    if (pending < 0 || pending > 2) return
-    // only treat this visit as a return trip if there is any evidence of one
-    if (!rawToken && !simulated && !fromWorkink) return
+    // work.ink leaves "{TOKEN}" untouched when substitution isn't configured
+    const token = rawToken && !rawToken.includes('{') ? rawToken : null
 
-    // work.ink leaves "{TOKEN}" untouched when the short link was not created
-    // as a key-system link — treat that as "no token, referrer-only detection"
-    const token =
-      rawToken && rawToken !== '{TOKEN}' && !rawToken.includes('{') ? rawToken : null
-
-    const complete = () => {
-      localStorage.removeItem('oh_pending')
-      window.history.replaceState(null, '', '/get-key')
-      setCheckpoints((prev) => {
-        if (prev[pending]) return prev
-        const next = [...prev]
-        next[pending] = true
-        localStorage.setItem('oh_checkpoints', JSON.stringify(next))
-        setAlertIdx(pending) // first-time completion → celebrate
-        return next
-      })
-    }
-
-    if (token) {
-      // single-use verification against work.ink
-      fetch(`/workink/_api/v2/token/isValid/${token}?deleteToken=1`)
-        .then((r) => r.json())
-        .then((d) => {
-          if (d.valid || d.deleted) {
-            complete()
+    async function init() {
+      try {
+        if (token) {
+          window.history.replaceState(null, '', '/get-key')
+          const res = await api('/api/checkpoint', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ session, token }),
+          })
+          if (res.ok) {
+            setCompleted(res.data.completed)
+            setAlertIdx(res.data.completed - 1) // celebrate the one just finished
           } else {
-            console.warn('[key-system] work.ink rejected the token:', d)
-            // LOCAL MODE: the round trip clearly happened, so accept it anyway.
-            // Remove this fallback in production.
-            if (fromWorkink || simulated) complete()
+            console.warn('[key-system] checkpoint rejected:', res.data)
+            setError(
+              res.status === 403
+                ? "Checkpoint couldn't be verified — please try it again."
+                : 'Something went wrong — please try again.'
+            )
           }
-        })
-        .catch((err) => {
-          console.warn('[key-system] verification unreachable, accepting locally:', err)
-          complete() // LOCAL ONLY — remove for production
-        })
-    } else {
-      if (rawToken) {
-        console.warn(
-          '[key-system] work.ink did not replace {TOKEN} — create the short link under ' +
-            'the key system (dashboard.work.ink → Developer → Key System) so real tokens are issued.'
-        )
+        }
+        const res = await api(`/api/progress?session=${encodeURIComponent(session)}`)
+        if (res.ok) {
+          setCompleted((c) => Math.max(c, res.data.completed))
+          if (res.data.key) setKey(res.data.key)
+        } else if (!token) {
+          setError('The key system is offline right now — check back soon.')
+        }
+      } catch {
+        setError('The key system is offline right now — check back soon.')
+      } finally {
+        setBusy(false)
       }
-      complete()
     }
+    init()
   }, [])
 
   useEffect(() => {
@@ -745,18 +726,12 @@ function KeySystem() {
   }, [alertIdx])
 
   const startCheckpoint = async (i) => {
-    localStorage.setItem('oh_pending', String(i))
     const link = CHECKPOINT_LINKS[i]
-    // no real work.ink link configured yet → simulate the round trip locally
-    if (link.startsWith('REPLACE')) {
-      window.location.href = '/get-key?simulate=1'
-      return
-    }
     try {
-      // Link Override: make work.ink send the user back here with the token
-      // and the checkpoint number, regardless of the link's dashboard destination
+      // Link Override: make work.ink send the user back here with the token,
+      // regardless of the link's dashboard destination
       const destination = encodeURIComponent(
-        `${window.location.origin}/get-key?token={TOKEN}&cp=${i}`
+        `${window.location.origin}/get-key?token={TOKEN}`
       )
       const res = await fetch(`/workink/_api/v2/override?destination=${destination}`)
       const { sr } = await res.json()
@@ -766,16 +741,27 @@ function KeySystem() {
     }
   }
 
-  const generateKey = () => {
-    const pool = loadJSON('oh_keypool', null) ?? [...KEY_POOL_SEED]
-    if (!pool.length) {
-      setOutOfKeys(true)
-      return
+  const generateKey = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await api('/api/claim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ session: getSessionId() }),
+      })
+      if (res.ok) {
+        setKey(res.data.key)
+      } else if (res.status === 410) {
+        setOutOfKeys(true)
+      } else {
+        setError(res.data.error ?? 'Something went wrong — please try again.')
+      }
+    } catch {
+      setError('The key system is offline right now — check back soon.')
+    } finally {
+      setBusy(false)
     }
-    const claimed = pool[0]
-    localStorage.setItem('oh_keypool', JSON.stringify(pool.slice(1))) // removed from the "db"
-    localStorage.setItem('oh_key', claimed)
-    setKey(claimed)
   }
 
   const copyKey = async () => {
@@ -784,15 +770,9 @@ function KeySystem() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const resetAll = () => {
-    ;['oh_checkpoints', 'oh_pending', 'oh_key'].forEach((k) => localStorage.removeItem(k))
-    setCheckpoints([false, false, false])
-    setKey(null)
-    setOutOfKeys(false)
-  }
-
-  const current = checkpoints.findIndex((c) => !c)
-  const allDone = current === -1
+  const checkpoints = [0, 1, 2].map((i) => i < completed)
+  const current = completed < 3 ? completed : -1
+  const allDone = completed >= 3
 
   return (
     <div className="key-system">
@@ -825,6 +805,7 @@ function KeySystem() {
                     type="button"
                     className="getkey-btn roadmap-start"
                     onClick={() => startCheckpoint(i)}
+                    disabled={busy}
                   >
                     Start
                     <ExternalLink size={15} />
@@ -837,9 +818,14 @@ function KeySystem() {
       </div>
 
       {allDone && !key && !outOfKeys && (
-        <button type="button" className="getkey-btn key-generate" onClick={generateKey}>
+        <button
+          type="button"
+          className="getkey-btn key-generate"
+          onClick={generateKey}
+          disabled={busy}
+        >
           <KeyRound size={18} />
-          Generate Key
+          {busy ? 'Please wait…' : 'Generate Key'}
           <span className="dash-btn-shine" />
         </button>
       )}
@@ -847,6 +833,8 @@ function KeySystem() {
       {outOfKeys && (
         <p className="games-error">All keys are claimed right now — check back soon.</p>
       )}
+
+      {error && <p className="games-error">{error}</p>}
 
       {key && (
         <div className="key-result">
@@ -860,10 +848,6 @@ function KeySystem() {
           </div>
         </div>
       )}
-
-      <button type="button" className="key-reset" onClick={resetAll}>
-        Reset progress
-      </button>
 
       {alertIdx !== null && (
         <CheckpointAlert index={alertIdx} onClose={() => setAlertIdx(null)} />
