@@ -21,14 +21,35 @@ const pool = process.env.DATABASE_URL
     })
   : null
 
-// starter keys inserted only when the keys table is empty —
-// add real ones via POST /api/admin/keys
+// key pool — synced into the database on every startup (already-present and
+// claimed keys are left untouched). More can also be added at runtime via
+// POST /api/admin/keys
 const KEY_SEED = [
-  'OSAMA-7F3K-92LM-XQ4D',
-  'OSAMA-2N8V-D5RT-KW9A',
-  'OSAMA-M4XZ-81QP-JC6E',
-  'OSAMA-9GH2-VB7N-TR5S',
-  'OSAMA-K3WD-6YUF-PM8B',
+  'f5378d19d17ac0f65d60702e',
+  '068511c96ef3b5863a353a8c',
+  '93afb47475242a585e332106',
+  'e39802d35859d873e66ce737',
+  '5979784d7d0e2dfdd05fb444',
+  '86822c769c7938e4362bb5e9',
+  '0d129ec1ad7796349dd9c157',
+  '6d92dd02359855040ae0e76f',
+  '7a9ffb01502e297225a866ba',
+  '6413ac124c8c4bc04ba5d900',
+  '85c93a12a8f55f6d178f0fe9',
+  '049619aad8ea1ef730c9678e',
+  '42e3ff45f3a86b11ae70e0de',
+  '5d9617f736241da3f73fc7e0',
+  '21d975cc2be36cb9ba5e7dd4',
+  'fb7a9af179c5ad23a01855e3',
+  'e8bac6c7e78b9d6694f1ae3b',
+  '26bcc2a1bf7ed9f726c6d7e4',
+  'ef83546521257d2834144457',
+  '5d6d46deb1e3b0bf8f907760',
+  '9459ed30a1e76a4ada956790',
+  'dcb5d7c1c8d60306180cad4b',
+  '5aae48f783c0e401dd20e07f',
+  'eb8b1be7863423f2647ee63d',
+  '14e71e591420388e4291d113',
 ]
 
 async function initDb() {
@@ -44,20 +65,43 @@ async function initDb() {
     )
   `)
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS claimed_keys (
+      code TEXT PRIMARY KEY,
+      claimed_by TEXT NOT NULL,
+      claimed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `)
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS progress (
       session_id TEXT PRIMARY KEY,
       completed INT NOT NULL DEFAULT 0,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `)
-  const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM keys')
-  if (rows[0].n === 0) {
-    for (const code of KEY_SEED) {
-      await pool.query('INSERT INTO keys (code) VALUES ($1) ON CONFLICT DO NOTHING', [code])
-    }
-    console.log(`seeded ${KEY_SEED.length} starter keys`)
+  // migrate: any keys claimed under the old scheme move out of the pool
+  await pool.query(`
+    INSERT INTO claimed_keys (code, claimed_by, claimed_at)
+    SELECT code, claimed_by, COALESCE(claimed_at, now())
+    FROM keys WHERE claimed_by IS NOT NULL
+    ON CONFLICT DO NOTHING
+  `)
+  await pool.query('DELETE FROM keys WHERE claimed_by IS NOT NULL')
+  // purge the old placeholder keys
+  await pool.query("DELETE FROM keys WHERE code LIKE 'OSAMA-%'")
+  // sync the pool: insert new keys, but never re-add a key that was claimed
+  let added = 0
+  for (const code of KEY_SEED) {
+    const r = await pool.query(
+      `INSERT INTO keys (code)
+       SELECT $1
+       WHERE NOT EXISTS (SELECT 1 FROM claimed_keys WHERE code = $1)
+       ON CONFLICT DO NOTHING`,
+      [code]
+    )
+    added += r.rowCount
   }
-  console.log('database ready')
+  const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM keys')
+  console.log(`database ready — ${added} keys added, ${rows[0].n} available in pool`)
 }
 
 const dbRequired = (res) => {
@@ -81,7 +125,7 @@ app.get('/api/progress', async (req, res) => {
       [session]
     )
     const claimed = await pool.query(
-      `SELECT code FROM keys
+      `SELECT code FROM claimed_keys
        WHERE claimed_by = $1 AND claimed_at > now() - interval '24 hours'`,
       [session]
     )
@@ -130,7 +174,7 @@ app.post('/api/claim', async (req, res) => {
   try {
     // re-issue the same key instead of burning a second one
     const existing = await pool.query(
-      `SELECT code FROM keys
+      `SELECT code FROM claimed_keys
        WHERE claimed_by = $1 AND claimed_at > now() - interval '24 hours'`,
       [session]
     )
@@ -144,12 +188,17 @@ app.post('/api/claim', async (req, res) => {
       return res.status(403).json({ error: 'checkpoints not completed' })
     }
 
+    // atomically delete one key from the pool and archive it as claimed
     const claim = await pool.query(
-      `UPDATE keys SET claimed_by = $1, claimed_at = now()
-       WHERE code = (
-         SELECT code FROM keys WHERE claimed_by IS NULL
-         LIMIT 1 FOR UPDATE SKIP LOCKED
+      `WITH picked AS (
+         DELETE FROM keys
+         WHERE code = (
+           SELECT code FROM keys LIMIT 1 FOR UPDATE SKIP LOCKED
+         )
+         RETURNING code
        )
+       INSERT INTO claimed_keys (code, claimed_by)
+       SELECT code, $1 FROM picked
        RETURNING code`,
       [session]
     )
@@ -176,14 +225,15 @@ app.post('/api/admin/keys', async (req, res) => {
     let added = 0
     for (const code of keys) {
       const r = await pool.query(
-        'INSERT INTO keys (code) VALUES ($1) ON CONFLICT DO NOTHING',
+        `INSERT INTO keys (code)
+         SELECT $1
+         WHERE NOT EXISTS (SELECT 1 FROM claimed_keys WHERE code = $1)
+         ON CONFLICT DO NOTHING`,
         [String(code)]
       )
       added += r.rowCount
     }
-    const { rows } = await pool.query(
-      'SELECT COUNT(*)::int AS available FROM keys WHERE claimed_by IS NULL'
-    )
+    const { rows } = await pool.query('SELECT COUNT(*)::int AS available FROM keys')
     res.json({ added, available: rows[0].available })
   } catch (err) {
     console.error('admin error:', err)
