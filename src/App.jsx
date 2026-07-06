@@ -194,19 +194,20 @@ function DiscordIcon({ size = 20 }) {
 
 /* ---------------- HERO ---------------- */
 
-const LOADER_SCRIPT =
+const LOADER_LINE =
   'loadstring(game:HttpGet("https://raw.githubusercontent.com/osamahub/loader/main/OsamaHub.lua"))()'
 
-function LoaderBox() {
+function LoaderBox({ lpKey = 'KEY_HERE' }) {
   const [copied, setCopied] = useState(false)
+  const script = `lp_key = "${lpKey}"\n${LOADER_LINE}`
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(LOADER_SCRIPT)
+      await navigator.clipboard.writeText(script)
     } catch {
       // clipboard API unavailable — fall back to a hidden textarea
       const ta = document.createElement('textarea')
-      ta.value = LOADER_SCRIPT
+      ta.value = script
       document.body.appendChild(ta)
       ta.select()
       document.execCommand('copy')
@@ -230,6 +231,10 @@ function LoaderBox() {
       </div>
       <pre className="loader-code">
         <code>
+          <span className="tok-obj">lp_key</span>
+          <span className="tok-p"> = </span>
+          <span className="tok-str">"{lpKey}"</span>
+          {'\n'}
           <span className="tok-fn">loadstring</span>
           <span className="tok-p">(</span>
           <span className="tok-obj">game</span>
@@ -669,7 +674,6 @@ function KeySystem() {
   const [error, setError] = useState(null)
   const [alertIdx, setAlertIdx] = useState(null)
   const [outOfKeys, setOutOfKeys] = useState(false)
-  const [copied, setCopied] = useState(false)
   const ranOnce = useRef(false)
 
   // on arrival: submit the work.ink token (if we just came back from a
@@ -766,12 +770,6 @@ function KeySystem() {
     }
   }
 
-  const copyKey = async () => {
-    await navigator.clipboard.writeText(key)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
   const checkpoints = [0, 1, 2].map((i) => i < completed)
   const current = completed < 3 ? completed : -1
   const allDone = completed >= 3
@@ -841,13 +839,7 @@ function KeySystem() {
       {key && (
         <div className="key-result">
           <span className="key-label">Your key — valid for 24 hours</span>
-          <div className="key-row">
-            <span className="key-value">{key}</span>
-            <button type="button" className="copy-btn" onClick={copyKey}>
-              {copied ? <Check size={15} /> : <Copy size={15} />}
-              {copied ? 'Copied!' : 'Copy'}
-            </button>
-          </div>
+          <LoaderBox lpKey={key} />
         </div>
       )}
 
