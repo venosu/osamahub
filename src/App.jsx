@@ -205,6 +205,19 @@ function DiscordIcon({ size = 20 }) {
   )
 }
 
+/* ---------------- SECTION HEAD ----------------
+   Kicker pill + gradient title + muted sub, centered (Lumen-style). */
+
+function SectionHead({ kicker, title, sub }) {
+  return (
+    <div className="section-head">
+      <span className="section-kicker">{kicker}</span>
+      <h2 className="section-title">{title}</h2>
+      <p className="section-sub">{sub}</p>
+    </div>
+  )
+}
+
 /* ---------------- HERO ---------------- */
 
 const LOADER_LINE =
@@ -231,35 +244,37 @@ function LoaderBox({ lpKey = 'KEY_HERE' }) {
   }
 
   return (
-    <div className="loader-box">
-      <div className="loader-head">
-        <span className="loader-dots">
-          <i /><i /><i />
-        </span>
-        <span className="loader-title">loader.lua</span>
-        <button type="button" className="copy-btn" onClick={copy}>
-          {copied ? <Check size={15} /> : <Copy size={15} />}
-          {copied ? 'Copied!' : 'Copy'}
-        </button>
+    <div className="loader-wrap">
+      <div className="loader-box">
+        <div className="loader-head">
+          <span className="loader-dots">
+            <i /><i /><i />
+          </span>
+          <span className="loader-title">loader.lua</span>
+          <button type="button" className="copy-btn" onClick={copy}>
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+            {copied ? 'Copied!' : 'Copy'}
+          </button>
+        </div>
+        <pre className="loader-code">
+          <code>
+            <span className="tok-obj">lp_key</span>
+            <span className="tok-p"> = </span>
+            <span className="tok-str">"{lpKey}"</span>
+            {'\n'}
+            <span className="tok-fn">loadstring</span>
+            <span className="tok-p">(</span>
+            <span className="tok-obj">game</span>
+            <span className="tok-p">:</span>
+            <span className="tok-fn">HttpGet</span>
+            <span className="tok-p">(</span>
+            <span className="tok-str">"https://raw.githubusercontent.com/cryjngblxxd/OsamaHub/refs/heads/main/Loader"</span>
+            <span className="tok-p">)</span>
+            <span className="tok-p">)</span>
+            <span className="tok-p">()</span>
+          </code>
+        </pre>
       </div>
-      <pre className="loader-code">
-        <code>
-          <span className="tok-obj">lp_key</span>
-          <span className="tok-p"> = </span>
-          <span className="tok-str">"{lpKey}"</span>
-          {'\n'}
-          <span className="tok-fn">loadstring</span>
-          <span className="tok-p">(</span>
-          <span className="tok-obj">game</span>
-          <span className="tok-p">:</span>
-          <span className="tok-fn">HttpGet</span>
-          <span className="tok-p">(</span>
-          <span className="tok-str">"https://raw.githubusercontent.com/cryjngblxxd/OsamaHub/refs/heads/main/Loader"</span>
-          <span className="tok-p">)</span>
-          <span className="tok-p">)</span>
-          <span className="tok-p">()</span>
-        </code>
-      </pre>
     </div>
   )
 }
@@ -267,7 +282,10 @@ function LoaderBox({ lpKey = 'KEY_HERE' }) {
 function Hero() {
   return (
     <section className="hero" id="home">
-      <div className="hero-badge">#1 Script Hub</div>
+      <div className="hero-badge">
+        <span className="hero-badge-tag">New</span>
+        #1 Script Hub
+      </div>
       <h1 className="hero-title">
         Osama<span className="hero-title-pink">Hub</span>
       </h1>
@@ -322,10 +340,11 @@ const features = [
 function Features() {
   return (
     <section className="section section--features" id="features">
-      <h2 className="section-title">
-        Why <span className="accent">OsamaHub</span>?
-      </h2>
-      <p className="section-sub">Everything you need, nothing you don't.</p>
+      <SectionHead
+        kicker="Features"
+        title={<>Why <span className="accent">OsamaHub</span>?</>}
+        sub="Everything you need, nothing you don't."
+      />
 
       <div className="features-flow">
         {features.map((feat) => {
@@ -432,10 +451,11 @@ function SupportedGames() {
 
   return (
     <section className="section" id="games">
-      <h2 className="section-title">
-        Supported <span className="accent">Games</span>
-      </h2>
-      <p className="section-sub">Scripts ready for all of these — more added all the time.</p>
+      <SectionHead
+        kicker="Games"
+        title={<>Supported <span className="accent">Games</span></>}
+        sub="Scripts ready for all of these — more added all the time."
+      />
 
       <div className="games-grid">
         {games === null &&
@@ -526,10 +546,11 @@ const plans = [
 function Pricing() {
   return (
     <section className="section" id="pricing">
-      <h2 className="section-title">
-        Choose your <span className="accent">plan</span>
-      </h2>
-      <p className="section-sub">Start free, upgrade whenever you want.</p>
+      <SectionHead
+        kicker="Pricing"
+        title={<>Choose your <span className="accent">plan</span></>}
+        sub="Start free, upgrade whenever you want."
+      />
 
       <div className="pricing-grid">
         {plans.map((plan) => (
@@ -593,10 +614,11 @@ const devs = [
 function Developers() {
   return (
     <section className="section" id="developers">
-      <h2 className="section-title">
-        The <span className="accent">Developers</span>
-      </h2>
-      <p className="section-sub">The people behind OsamaHub.</p>
+      <SectionHead
+        kicker="Team"
+        title={<>The <span className="accent">Developers</span></>}
+        sub="The people behind OsamaHub."
+      />
 
       <div className="dev-grid">
         {devs.map((dev) => (

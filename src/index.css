@@ -237,7 +237,7 @@ section[id] {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 180px 24px 110px;
+  padding: 180px 24px 120px;
 }
 
 .hero::before {
@@ -246,37 +246,80 @@ section[id] {
   top: 90px;
   left: 50%;
   transform: translateX(-50%);
-  width: 860px;
-  height: 460px;
+  width: 900px;
+  height: 500px;
   max-width: 100%;
-  background: radial-gradient(ellipse at center, rgba(185, 163, 255, 0.1) 0%, transparent 60%);
-  filter: blur(50px);
+  background: radial-gradient(ellipse at center, rgba(185, 163, 255, 0.1) 0%, rgba(185, 163, 255, 0.03) 30%, transparent 60%);
+  filter: blur(40px);
   pointer-events: none;
   z-index: -1;
 }
 
+/* thin light hairline across the very top of the hero */
+.hero::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(185, 163, 255, 0.25), transparent);
+  pointer-events: none;
+}
+
+/* pill badge with a small shimmering accent tag */
 .hero-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 14px;
+  gap: 9px;
+  padding: 5px 14px 5px 6px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--panel);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 500;
-  margin-bottom: 26px;
+  margin-bottom: 28px;
+}
+
+.hero-badge-tag {
+  padding: 3px 9px;
+  background: var(--accent);
+  color: #0b0a12;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-badge-tag::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  animation: badge-shimmer 3.2s ease-in-out infinite;
+}
+
+@keyframes badge-shimmer {
+  50%, 100% { left: 100%; }
 }
 
 .hero-title {
-  font-size: clamp(2.8rem, 7.5vw, 5.6rem);
+  font-size: clamp(2.8rem, 7.5vw, 5.75rem);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.05;
-  background: linear-gradient(180deg, #ffffff 0%, #9a9aa4 130%);
+  max-width: 960px;
+  padding-bottom: 6px;
+  background: linear-gradient(180deg, #ffffff 0%, #8a8a94 130%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -288,33 +331,59 @@ section[id] {
 }
 
 .hero-sub {
-  max-width: 560px;
+  max-width: 580px;
   margin-top: 20px;
   color: var(--muted);
   font-size: 1rem;
   font-weight: 400;
-  line-height: 1.6;
+  line-height: 1.58;
 }
 
 .hero-actions {
   display: flex;
   gap: 10px;
-  margin-top: 32px;
+  margin-top: 34px;
   flex-wrap: wrap;
   justify-content: center;
 }
 
 /* ---------------- SCRIPT LOADER BOX ---------------- */
 
-.loader-box {
+/* wrapper hosts the top "beam" glow behind the box */
+.loader-wrap {
+  position: relative;
   width: 100%;
-  max-width: 760px;
-  margin-top: 44px;
-  border-radius: 12px;
+  max-width: 920px;
+  margin: 44px auto 0;
+}
+
+.loader-wrap::before {
+  content: '';
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 420px;
+  height: 240px;
+  max-width: 90%;
+  background: radial-gradient(ellipse at top, rgba(185, 163, 255, 0.22) 0%, rgba(185, 163, 255, 0.04) 32%, transparent 62%);
+  filter: blur(20px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.loader-box {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--bg-elev);
   overflow: hidden;
   text-align: left;
+  box-shadow:
+    0 50px 140px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .loader-head {
@@ -460,20 +529,66 @@ section[id] {
 .section {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 90px 24px;
+  padding: 100px 24px;
   text-align: center;
 }
 
+.section-head {
+  text-align: center;
+  margin-bottom: 56px;
+}
+
+/* kicker pill: dot + uppercase label */
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+
+.section-kicker::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
 .section-title {
-  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  font-size: clamp(1.9rem, 4.5vw, 3rem);
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
+  line-height: 1.14;
+  padding-bottom: 6px;
+  background: linear-gradient(180deg, #ffffff, #9a9aa4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.section-title .accent {
+  -webkit-text-fill-color: var(--accent);
+  color: var(--accent);
 }
 
 .section-sub {
-  margin-top: 12px;
+  margin: 12px auto 0;
+  max-width: 540px;
   color: var(--muted);
   font-size: 0.95rem;
+  line-height: 1.58;
 }
 
 /* ---------------- CARDS (flat, thin border) ---------------- */
@@ -514,7 +629,7 @@ section[id] {
 .features-flow {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  gap: 14px;
   margin-top: 48px;
 }
 
@@ -563,7 +678,7 @@ section[id] {
 .games-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+  gap: 14px;
   margin-top: 48px;
 }
 
@@ -676,7 +791,7 @@ section[id] {
 .pricing-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
+  gap: 14px;
   max-width: 760px;
   margin: 48px auto 0;
   align-items: stretch;
@@ -758,7 +873,7 @@ section[id] {
 .dev-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+  gap: 14px;
   margin-top: 48px;
 }
 
