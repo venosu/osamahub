@@ -395,7 +395,7 @@ const features = [
   },
   {
     title: 'Regular Updates',
-    desc: 'Scripts update automatically the moment a patch drops.',
+    desc: 'Scripts get patched regularly to keep them working after game updates.',
     Mock: MockUpdates,
   },
   {
