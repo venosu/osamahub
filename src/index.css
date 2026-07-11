@@ -102,6 +102,23 @@ section[id] {
   opacity: 0.7;
 }
 
+/* cursor spotlight glow (matches reference site) */
+.cursor-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 640px;
+  height: 640px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(185, 163, 255, 0.1) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(70px);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  will-change: transform;
+}
+
 /* ---------------- NAVBAR ---------------- */
 
 .nav-wrap {
@@ -290,8 +307,8 @@ section[id] {
 /* ---------------- SCRIPT LOADER BOX ---------------- */
 
 .loader-box {
-  width: fit-content;
-  max-width: min(760px, 100%);
+  width: 100%;
+  max-width: 760px;
   margin-top: 44px;
   border-radius: 12px;
   border: 1px solid var(--border);
@@ -355,32 +372,27 @@ section[id] {
   font-family: 'DM Mono', ui-monospace, monospace;
   font-size: 0.85rem;
   line-height: 1.7;
-  white-space: pre;
-  overflow-x: auto;
+  /* wrap the whole script so nothing is clipped and there's no scrollbar */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
-@media (max-width: 760px) {
-  .loader-code {
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-}
-
-/* lua syntax colors — muted, no glow */
+/* lua syntax colors */
 .tok-fn {
-  color: var(--accent-hi);
+  color: #c9a6ff; /* functions — purple */
 }
 
 .tok-obj {
-  color: #8fbfe0;
+  color: #7fd4c1; /* objects/keywords — teal */
 }
 
 .tok-str {
-  color: #d9c88e;
+  color: #e6b673; /* strings — warm amber */
 }
 
 .tok-p {
-  color: var(--dim);
+  color: var(--muted); /* punctuation */
 }
 
 /* ---------------- BUTTONS ---------------- */

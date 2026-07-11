@@ -56,9 +56,9 @@ function Navbar() {
           <a href="#developers" className="nav-link">Developers</a>
         </div>
 
-        <a href="#dashboard" className="dash-btn">
-          <span className="dash-btn-text">Dashboard</span>
-          <span className="dash-btn-arrow">→</span>
+        <a href="/get-key" className="dash-btn">
+          <KeyRound size={16} />
+          <span className="dash-btn-text">Get Key</span>
         </a>
       </nav>
     </header>
@@ -145,6 +145,49 @@ function Particles() {
   return <canvas ref={canvasRef} className="particles-canvas" aria-hidden="true" />
 }
 
+/* ---------------- CURSOR GLOW ----------------
+   A large soft radial glow that follows the pointer, matching the
+   reference site. Hidden on touch / when the pointer leaves. */
+
+function CursorGlow() {
+  const glowRef = useRef(null)
+
+  useEffect(() => {
+    const el = glowRef.current
+    if (!el) return
+    if (!window.matchMedia('(pointer: fine)').matches) return
+
+    let raf = 0
+    let x = 0
+    let y = 0
+
+    const move = (e) => {
+      x = e.clientX
+      y = e.clientY
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`
+          el.style.opacity = '1'
+          raf = 0
+        })
+      }
+    }
+    const leave = () => {
+      el.style.opacity = '0'
+    }
+
+    window.addEventListener('mousemove', move)
+    document.addEventListener('mouseleave', leave)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('mousemove', move)
+      document.removeEventListener('mouseleave', leave)
+    }
+  }, [])
+
+  return <div ref={glowRef} className="cursor-glow" aria-hidden="true" />
+}
+
 /* ---------------- ICONS ---------------- */
 
 function DiscordIcon({ size = 20 }) {
@@ -224,7 +267,7 @@ function LoaderBox({ lpKey = 'KEY_HERE' }) {
 function Hero() {
   return (
     <section className="hero" id="home">
-      <div className="hero-badge">✦ #1 Script Hub</div>
+      <div className="hero-badge">#1 Script Hub</div>
       <h1 className="hero-title">
         Osama<span className="hero-title-pink">Hub</span>
       </h1>
@@ -865,6 +908,7 @@ export default function App() {
     <div className="page">
       <div className="bg-pattern" />
       <Particles />
+      <CursorGlow />
       {isKeyPage ? (
         <KeyPage />
       ) : (
