@@ -347,6 +347,26 @@ for (const [prefix, target] of Object.entries(PROXIES)) {
   })
 }
 
+/* ---------------- LOADER SCRIPT ----------------
+   Serves loader.lua as raw Lua so it can be run directly with
+   loadstring(game:HttpGet('https://osamahub.xyz/loader'))() */
+
+const LOADER_PATH = path.join(__dirname, 'loader.lua')
+
+app.get('/loader', (_req, res) => {
+  fs.readFile(LOADER_PATH, 'utf8', (err, lua) => {
+    if (err) {
+      console.error('loader read failed:', err)
+      return res.status(500).type('text/plain').send('-- loader unavailable')
+    }
+    res
+      .status(200)
+      .set('content-type', 'text/plain; charset=utf-8')
+      .set('cache-control', 'no-cache')
+      .send(lua)
+  })
+})
+
 /* ---------------- STATIC SITE ---------------- */
 
 app.use(express.static(path.join(__dirname, 'dist')))

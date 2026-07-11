@@ -3,7 +3,6 @@ import {
   ShieldCheck,
   Zap,
   RefreshCw,
-  Headphones,
   Users,
   Copy,
   Check,
@@ -220,8 +219,7 @@ function SectionHead({ kicker, title, sub }) {
 
 /* ---------------- HERO ---------------- */
 
-const LOADER_LINE =
-  'loadstring(game:HttpGet("https://raw.githubusercontent.com/cryjngblxxd/OsamaHub/refs/heads/main/Loader"))()'
+const LOADER_LINE = "loadstring(game:HttpGet('https://osamahub.xyz/loader'))()"
 
 function LoaderBox({ lpKey = 'KEY_HERE' }) {
   const [copied, setCopied] = useState(false)
@@ -268,7 +266,7 @@ function LoaderBox({ lpKey = 'KEY_HERE' }) {
             <span className="tok-p">:</span>
             <span className="tok-fn">HttpGet</span>
             <span className="tok-p">(</span>
-            <span className="tok-str">"https://raw.githubusercontent.com/cryjngblxxd/OsamaHub/refs/heads/main/Loader"</span>
+            <span className="tok-str">'https://osamahub.xyz/loader'</span>
             <span className="tok-p">)</span>
             <span className="tok-p">)</span>
             <span className="tok-p">()</span>
@@ -312,28 +310,97 @@ function Hero() {
   )
 }
 
-/* ---------------- FEATURES ---------------- */
+/* ---------------- FEATURES ----------------
+   Lumen-style cards: an illustrated "mock" area on top, body below.
+   Each mock is lightweight CSS in our purple palette. */
+
+// Undetected — a shield with a soft scanning pulse
+function MockShield() {
+  return (
+    <div className="feature-mock">
+      <div className="mock-center">
+        <div className="mock-shield">
+          <ShieldCheck size={44} strokeWidth={1.6} />
+          <span className="mock-pulse" />
+          <span className="mock-pulse mock-pulse--2" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Blazing Fast — a rising bar chart / speed meter
+function MockSpeed() {
+  return (
+    <div className="feature-mock">
+      <div className="mock-bars">
+        <span style={{ height: '38%' }} />
+        <span style={{ height: '58%' }} />
+        <span style={{ height: '46%' }} />
+        <span style={{ height: '76%' }} />
+        <span style={{ height: '92%' }} />
+      </div>
+      <div className="mock-meter">
+        <Zap size={14} strokeWidth={2.4} />
+        <span>0.4ms inject</span>
+      </div>
+    </div>
+  )
+}
+
+// Auto Updates — a stack of floating version plates
+function MockUpdates() {
+  return (
+    <div className="feature-mock">
+      <div className="mock-center">
+        <div className="mock-stack">
+          <span className="mock-plate mock-plate--1" />
+          <span className="mock-plate mock-plate--2" />
+          <span className="mock-plate mock-plate--3">
+            <RefreshCw size={16} strokeWidth={2.2} />
+            v2.4.1
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// 24/7 Support — a small chat exchange
+function MockSupport() {
+  return (
+    <div className="feature-mock">
+      <div className="mock-chat">
+        <span className="mock-bubble mock-bubble--in">Need help?</span>
+        <span className="mock-bubble mock-bubble--out">On it — fixed! ✓</span>
+        <span className="mock-online">
+          <i /> 3 staff online
+        </span>
+      </div>
+    </div>
+  )
+}
 
 const features = [
   {
-    icon: ShieldCheck,
     title: 'Undetected',
     desc: 'Built with safety first. Stay under the radar with our secure core.',
+    Mock: MockShield,
   },
   {
-    icon: Zap,
     title: 'Blazing Fast',
     desc: 'Instant injection and execution. No lag, no waiting, just speed.',
+    Mock: MockSpeed,
   },
   {
-    icon: RefreshCw,
     title: 'Auto Updates',
     desc: 'Scripts update automatically the moment a patch drops.',
+    Mock: MockUpdates,
   },
   {
-    icon: Headphones,
     title: '24/7 Support',
     desc: 'Our team and community are always online to help you out.',
+    Mock: MockSupport,
   },
 ]
 
@@ -346,23 +413,16 @@ function Features() {
         sub="Everything you need, nothing you don't."
       />
 
-      <div className="features-flow">
-        {features.map((feat) => {
-          const Icon = feat.icon
-          return (
-            <div key={feat.title} className="feature-step">
-              <div className="card feature-card">
-                <div className="card-inner">
-                  <div className="feature-icon">
-                    <Icon size={22} strokeWidth={2} />
-                  </div>
-                  <h3 className="feature-title">{feat.title}</h3>
-                  <p className="feature-desc">{feat.desc}</p>
-                </div>
-              </div>
+      <div className="feature-grid">
+        {features.map(({ title, desc, Mock }) => (
+          <div key={title} className="feature-card">
+            <Mock />
+            <div className="feature-body">
+              <h3 className="feature-title">{title}</h3>
+              <p className="feature-desc">{desc}</p>
             </div>
-          )
-        })}
+          </div>
+        ))}
       </div>
     </section>
   )
