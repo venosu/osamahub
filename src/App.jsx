@@ -15,115 +15,37 @@ import {
 } from 'lucide-react'
 
 /* ---------------- LOGO ----------------
-   Chrome "OH" monogram drawn in SVG — the H sits inside the O,
-   its first leg tucked into the O's opening. */
+   Brand logo from /public/logo.png */
 
 function Logo({ size = 44 }) {
   return (
-    <svg
-      viewBox="0 0 150 110"
+    <img
+      src="/logo.png"
       width={size}
-      height={Math.round(size * 0.73)}
+      height={size}
       className="logo-oh"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="chromeBody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.22" stopColor="#e9eaee" />
-          <stop offset="0.42" stopColor="#8d909a" />
-          <stop offset="0.5" stopColor="#3f424a" />
-          <stop offset="0.56" stopColor="#f8f9fb" />
-          <stop offset="0.78" stopColor="#8f929c" />
-          <stop offset="1" stopColor="#e6e9ed" />
-        </linearGradient>
-        <linearGradient id="chromeSheen" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.9" />
-          <stop offset="0.35" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="0.6" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="0.8" stopColor="#ffffff" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {/* O — the H's first leg sits inside its opening */}
-      <text
-        x="2"
-        y="92"
-        fontFamily="'Times New Roman', Georgia, serif"
-        fontWeight="bold"
-        fontSize="106"
-        fill="url(#chromeBody)"
-        stroke="#1c1d22"
-        strokeWidth="1.5"
-        paintOrder="stroke"
-      >
-        O
-      </text>
-      {/* H — overlapping so the left leg is inside the O */}
-      <text
-        x="61"
-        y="88"
-        fontFamily="'Times New Roman', Georgia, serif"
-        fontWeight="bold"
-        fontSize="88"
-        fill="url(#chromeBody)"
-        stroke="#1c1d22"
-        strokeWidth="1.5"
-        paintOrder="stroke"
-      >
-        H
-      </text>
-      {/* specular sheen pass */}
-      <text
-        x="2"
-        y="92"
-        fontFamily="'Times New Roman', Georgia, serif"
-        fontWeight="bold"
-        fontSize="106"
-        fill="url(#chromeSheen)"
-        opacity="0.5"
-      >
-        O
-      </text>
-      <text
-        x="61"
-        y="88"
-        fontFamily="'Times New Roman', Georgia, serif"
-        fontWeight="bold"
-        fontSize="88"
-        fill="url(#chromeSheen)"
-        opacity="0.5"
-      >
-        H
-      </text>
-    </svg>
+      alt="OsamaHub"
+    />
   )
 }
 
 /* ---------------- NAVBAR ---------------- */
 
 function Navbar() {
-  const [atTop, setAtTop] = useState(true)
-  const [hovered, setHovered] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setAtTop(window.scrollY < 40)
+    const onScroll = () => setScrolled(window.scrollY > 40)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const expanded = atTop || hovered
-
   return (
     <header className="nav-wrap">
-      <nav
-        className={`nav ${expanded ? 'nav--expanded' : 'nav--squeezed'}`}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-      >
+      <nav className={`nav ${scrolled ? 'nav--squeezed' : ''}`}>
         <a href="#home" className="nav-logo">
-          <Logo size={56} />
+          <Logo size={44} />
         </a>
 
         <div className="nav-links">
@@ -137,42 +59,90 @@ function Navbar() {
         <a href="#dashboard" className="dash-btn">
           <span className="dash-btn-text">Dashboard</span>
           <span className="dash-btn-arrow">→</span>
-          <span className="dash-btn-shine" />
         </a>
       </nav>
     </header>
   )
 }
 
-/* ---------------- PARTICLES ---------------- */
-
-const particles = Array.from({ length: 18 }, (_, i) => ({
-  left: `${(i * 53 + 7) % 100}%`,
-  size: 3 + ((i * 7) % 5),
-  duration: 9 + ((i * 3) % 8),
-  delay: -((i * 1.7) % 12),
-  opacity: 0.35 + ((i * 13) % 40) / 100,
-}))
+/* ---------------- BACKGROUND PARTICLES ----------------
+   Slow-drifting faint dots on a fixed canvas — fills the empty
+   space subtly without competing with the content. */
 
 function Particles() {
-  return (
-    <div className="particles">
-      {particles.map((p, i) => (
-        <span
-          key={i}
-          className="particle"
-          style={{
-            left: p.left,
-            width: p.size,
-            height: p.size,
-            animationDuration: `${p.duration}s`,
-            animationDelay: `${p.delay}s`,
-            '--p-opacity': p.opacity,
-          }}
-        />
-      ))}
-    </div>
-  )
+  const canvasRef = useRef(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    let width = 0
+    let height = 0
+    let dots = []
+    let raf = 0
+
+    const seed = () => {
+      // density scaled to viewport area, capped so big screens stay calm
+      const count = Math.min(90, Math.round((width * height) / 22000))
+      dots = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.4 + 0.6,
+        vx: (Math.random() - 0.5) * 0.12,
+        vy: (Math.random() - 0.5) * 0.12,
+        a: Math.random() * 0.4 + 0.15,
+      }))
+    }
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      width = window.innerWidth
+      height = window.innerHeight
+      canvas.width = width * dpr
+      canvas.height = height * dpr
+      canvas.style.width = `${width}px`
+      canvas.style.height = `${height}px`
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      seed()
+    }
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height)
+      for (const d of dots) {
+        d.x += d.vx
+        d.y += d.vy
+        // wrap around edges
+        if (d.x < -5) d.x = width + 5
+        else if (d.x > width + 5) d.x = -5
+        if (d.y < -5) d.y = height + 5
+        else if (d.y > height + 5) d.y = -5
+
+        ctx.beginPath()
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(185, 163, 255, ${d.a})`
+        ctx.fill()
+      }
+      raf = requestAnimationFrame(draw)
+    }
+
+    resize()
+    window.addEventListener('resize', resize)
+    if (reduce) {
+      draw() // paint one static frame
+      cancelAnimationFrame(raf)
+    } else {
+      raf = requestAnimationFrame(draw)
+    }
+
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', resize)
+    }
+  }, [])
+
+  return <canvas ref={canvasRef} className="particles-canvas" aria-hidden="true" />
 }
 
 /* ---------------- ICONS ---------------- */
@@ -256,8 +226,7 @@ function Hero() {
     <section className="hero" id="home">
       <div className="hero-badge">✦ #1 Script Hub</div>
       <h1 className="hero-title">
-        <span className="metallic">Osama</span>
-        <span className="hero-title-pink">Hub</span>
+        Osama<span className="hero-title-pink">Hub</span>
       </h1>
       <p className="hero-sub">
         The most powerful hub out there. Fast, undetected and always updated —
@@ -266,7 +235,6 @@ function Hero() {
       <div className="hero-actions">
         <a href="/get-key" className="getkey-btn">
           Get Key
-          <span className="dash-btn-shine" />
         </a>
         <a
           href="https://discord.gg/vJ7HbfTaMy"
@@ -279,7 +247,6 @@ function Hero() {
         </a>
       </div>
       <LoaderBox />
-      <div className="hero-glow" />
     </section>
   )
 }
@@ -309,40 +276,28 @@ const features = [
   },
 ]
 
-function FlowArrow() {
-  return (
-    <div className="flow-arrow" aria-hidden="true">
-      <span>❯</span>
-      <span>❯</span>
-      <span>❯</span>
-    </div>
-  )
-}
-
 function Features() {
   return (
     <section className="section section--features" id="features">
       <h2 className="section-title">
-        <span className="metallic">Why</span> <span className="pink">OsamaHub</span>
-        <span className="metallic">?</span>
+        Why <span className="accent">OsamaHub</span>?
       </h2>
       <p className="section-sub">Everything you need, nothing you don't.</p>
 
       <div className="features-flow">
-        {features.map((feat, i) => {
+        {features.map((feat) => {
           const Icon = feat.icon
           return (
             <div key={feat.title} className="feature-step">
-              <div className="card spin-border feature-card">
+              <div className="card feature-card">
                 <div className="card-inner">
                   <div className="feature-icon">
-                    <Icon size={28} strokeWidth={2} />
+                    <Icon size={22} strokeWidth={2} />
                   </div>
                   <h3 className="feature-title">{feat.title}</h3>
                   <p className="feature-desc">{feat.desc}</p>
                 </div>
               </div>
-              {i < features.length - 1 && <FlowArrow />}
             </div>
           )
         })}
@@ -435,14 +390,14 @@ function SupportedGames() {
   return (
     <section className="section" id="games">
       <h2 className="section-title">
-        <span className="metallic">Supported</span> <span className="pink">Games</span>
+        Supported <span className="accent">Games</span>
       </h2>
       <p className="section-sub">Scripts ready for all of these — more added all the time.</p>
 
       <div className="games-grid">
         {games === null &&
           SUPPORTED_GAMES.map((id) => (
-            <div key={id} className="card spin-border">
+            <div key={id} className="card">
               <div className="card-inner game-card">
                 <div className="game-thumb game-thumb--loading" />
                 <div className="game-info">
@@ -459,7 +414,7 @@ function SupportedGames() {
               href={game.url}
               target="_blank"
               rel="noreferrer"
-              className="card spin-border game-link"
+              className="card game-link"
             >
               <div className="card-inner game-card">
                 <div className="game-thumb">
@@ -529,7 +484,7 @@ function Pricing() {
   return (
     <section className="section" id="pricing">
       <h2 className="section-title">
-        <span className="metallic">Choose your</span> <span className="pink">plan</span>
+        Choose your <span className="accent">plan</span>
       </h2>
       <p className="section-sub">Start free, upgrade whenever you want.</p>
 
@@ -537,7 +492,7 @@ function Pricing() {
         {plans.map((plan) => (
           <div
             key={plan.name}
-            className={`card spin-border ${plan.featured ? 'card--featured' : ''}`}
+            className={`card ${plan.featured ? 'card--featured' : ''}`}
           >
             <div className="card-inner">
               <span className="plan-tag">{plan.tag}</span>
@@ -560,7 +515,6 @@ function Pricing() {
                 className={plan.featured ? 'getkey-btn plan-cta' : 'ghost-btn plan-cta'}
               >
                 {plan.cta}
-                {plan.featured && <span className="dash-btn-shine" />}
               </a>
             </div>
           </div>
@@ -597,13 +551,13 @@ function Developers() {
   return (
     <section className="section" id="developers">
       <h2 className="section-title">
-        <span className="metallic">The</span> <span className="pink">Developers</span>
+        The <span className="accent">Developers</span>
       </h2>
       <p className="section-sub">The people behind OsamaHub.</p>
 
       <div className="dev-grid">
         {devs.map((dev) => (
-          <div key={dev.name} className="card spin-border">
+          <div key={dev.name} className="card">
             <div className="card-inner dev-card">
               <div className="dev-avatar-wrap">
                 <img src={dev.img} alt={dev.name} className="dev-avatar" />
@@ -826,7 +780,6 @@ function KeySystem() {
         >
           <KeyRound size={18} />
           {busy ? 'Please wait…' : 'Generate Key'}
-          <span className="dash-btn-shine" />
         </button>
       )}
 
@@ -864,7 +817,7 @@ function KeyPage() {
       </header>
       <main className="key-main">
         <h1 className="key-title">
-          <span className="metallic">Get your</span> <span className="pink">Key</span>
+          Get your <span className="accent">Key</span>
         </h1>
         <p className="section-sub">
           Complete all 3 checkpoints to unlock your free 24-hour key.
@@ -884,7 +837,7 @@ function Footer() {
         <div className="footer-brand">
           <Logo size={46} />
           <span className="nav-logo-text">
-            Osama<span className="pink">Hub</span>
+            Osama<span className="accent">Hub</span>
           </span>
         </div>
         <div className="footer-links">

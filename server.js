@@ -1,4 +1,5 @@
 import express from 'express'
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
@@ -52,6 +53,21 @@ const KEY_SEED = [
   '14e71e591420388e4291d113',
 ]
 
+// extra keys loaded from newkeys.json (a flat JSON array of key strings),
+// merged into the seed above. Deduped, missing/invalid file is ignored.
+function loadExtraKeys() {
+  try {
+    const raw = fs.readFileSync(path.join(__dirname, 'newkeys.json'), 'utf8')
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.map(String).filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+const ALL_KEYS = [...new Set([...KEY_SEED, ...loadExtraKeys()])]
+
 async function initDb() {
   if (!pool) {
     console.warn('DATABASE_URL not set — key system API disabled')
@@ -96,7 +112,7 @@ async function initDb() {
   await pool.query("DELETE FROM keys WHERE code LIKE 'OSAMA-%'")
   // sync the pool: insert new keys, but never re-add a key that was claimed
   let added = 0
-  for (const code of KEY_SEED) {
+  for (const code of ALL_KEYS) {
     const r = await pool.query(
       `INSERT INTO keys (code)
        SELECT $1
