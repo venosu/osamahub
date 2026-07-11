@@ -219,7 +219,8 @@ function SectionHead({ kicker, title, sub }) {
 
 /* ---------------- HERO ---------------- */
 
-const LOADER_LINE = "loadstring(game:HttpGet('https://osamahub.xyz/loader'))()"
+const LOADER_LINE =
+  'loadstring(game:HttpGet("https://raw.githubusercontent.com/cryjngblxxd/OsamaHub/refs/heads/main/Loader"))()'
 
 function LoaderBox({ lpKey = 'KEY_HERE' }) {
   const [copied, setCopied] = useState(false)
@@ -266,7 +267,7 @@ function LoaderBox({ lpKey = 'KEY_HERE' }) {
             <span className="tok-p">:</span>
             <span className="tok-fn">HttpGet</span>
             <span className="tok-p">(</span>
-            <span className="tok-str">'https://osamahub.xyz/loader'</span>
+            <span className="tok-str">"https://raw.githubusercontent.com/cryjngblxxd/OsamaHub/refs/heads/main/Loader"</span>
             <span className="tok-p">)</span>
             <span className="tok-p">)</span>
             <span className="tok-p">()</span>
@@ -388,12 +389,12 @@ const features = [
     Mock: MockShield,
   },
   {
-    title: 'Blazing Fast',
+    title: 'Optimized',
     desc: 'Instant injection and execution. No lag, no waiting, just speed.',
     Mock: MockSpeed,
   },
   {
-    title: 'Auto Updates',
+    title: 'Regular Updates',
     desc: 'Scripts update automatically the moment a patch drops.',
     Mock: MockUpdates,
   },

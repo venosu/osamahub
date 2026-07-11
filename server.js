@@ -347,17 +347,17 @@ for (const [prefix, target] of Object.entries(PROXIES)) {
   })
 }
 
-/* ---------------- LOADER SCRIPT ----------------
-   Serves loader.lua as raw Lua so it can be run directly with
-   loadstring(game:HttpGet('https://osamahub.xyz/loader'))() */
+/* ---------------- LIBRARY SCRIPT ----------------
+   Serves library.lua as raw Lua so it can be run directly with
+   loadstring(game:HttpGet('https://osamahub.xyz/library'))() */
 
-const LOADER_PATH = path.join(__dirname, 'loader.lua')
+const LIBRARY_PATH = path.join(__dirname, 'library.lua')
 
-app.get('/loader', (_req, res) => {
-  fs.readFile(LOADER_PATH, 'utf8', (err, lua) => {
+app.get('/library', (_req, res) => {
+  fs.readFile(LIBRARY_PATH, 'utf8', (err, lua) => {
     if (err) {
-      console.error('loader read failed:', err)
-      return res.status(500).type('text/plain').send('-- loader unavailable')
+      console.error('library read failed:', err)
+      return res.status(500).type('text/plain').send('-- library unavailable')
     }
     res
       .status(200)
