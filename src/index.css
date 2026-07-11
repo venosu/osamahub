@@ -341,7 +341,7 @@ section[id] {
 .loader-wrap {
   position: relative;
   width: 100%;
-  max-width: 920px;
+  max-width: 680px;
   margin: 44px auto 0;
 }
 
@@ -754,7 +754,8 @@ section[id] {
 .mock-stack {
   position: relative;
   width: 150px;
-  height: 96px;
+  height: 88px;
+  margin: auto;
 }
 
 .mock-plate {
